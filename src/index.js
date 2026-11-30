@@ -227,7 +227,7 @@ export async function restoreKeys(env, database, keys) {
   };
 }
 
-const LOGIN_PAGE = \`<!doctype html>
+const LOGIN_PAGE = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>R2 文件记录恢复 - 登录</title>
 <style>
@@ -252,9 +252,9 @@ form.addEventListener('submit',async event=>{
   location.replace('/');
  }catch(error){status.textContent=error.message}
 });
-</script></body></html>\`;
+</script></body></html>`;
 
-const APP_PAGE = \`<!doctype html>
+const APP_PAGE = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>R2 文件记录恢复</title>
 <style>
@@ -340,7 +340,7 @@ el('restore').addEventListener('click',async()=>{
  }catch(error){setStatus('恢复中断：'+error.message+'。可以重新扫描后再次恢复；已写入的记录不会被覆盖。')}
  finally{state.busy=false;el('scan').disabled=false;render()}
 });
-</script></body></html>\`;
+</script></body></html>`;
 
 function cookieHeader(token, maxAge = SESSION_TTL_SECONDS) {
   return SESSION_COOKIE + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + maxAge;
