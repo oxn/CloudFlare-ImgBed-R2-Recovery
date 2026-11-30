@@ -1,4 +1,4 @@
-import { cp, mkdir, access } from "node:fs/promises";
+import { cp, mkdir, access, readFile } from "node:fs/promises";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,29 +31,42 @@ const files = [
   ["functions/r2re/[[path]].js", "functions/r2re/[[path]].js"],
 ];
 
-if (!force) {
-  for (const [, relativeTarget] of files) {
-    try {
-      await access(join(targetRoot, relativeTarget));
-      console.error("目标文件已存在，未安装或覆盖：" + relativeTarget);
-      console.error("如需更新扩展，请先备份并添加 --force。");
-      process.exit(1);
-    } catch {
-      // Destination does not exist; continue preflight.
-    }
-  }
-}
-
+const actions = [];
 for (const [source, relativeTarget] of files) {
   const from = join(packageRoot, source);
   const to = join(targetRoot, relativeTarget);
+  try {
+    const current = await readFile(to, "utf8");
+    const incoming = await readFile(from, "utf8");
+    if (current === incoming) {
+      actions.push({ source, relativeTarget, action: "skip" });
+    } else if (force) {
+      actions.push({ source, relativeTarget, action: "copy" });
+    } else {
+      console.error("目标文件已存在且内容不同，未覆盖：" + relativeTarget);
+      console.error("如需更新扩展，请先备份并添加 --force。");
+      process.exit(1);
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    actions.push({ source, relativeTarget, action: "copy" });
+  }
+}
+
+for (const item of actions) {
+  if (item.action === "skip") {
+    console.log("已是最新，跳过：" + item.relativeTarget);
+    continue;
+  }
+  const from = join(packageRoot, item.source);
+  const to = join(targetRoot, item.relativeTarget);
   await mkdir(dirname(to), { recursive: true });
   await cp(from, to, { force: true });
-  console.log("已安装：" + relativeTarget);
+  console.log("已安装：" + item.relativeTarget);
 }
 
 console.log("");
-console.log("安装完成。");
+console.log("安装检查完成。");
 console.log("Pages：原有部署流程会自动识别 functions/r2re/ 路由。");
 console.log("Workers：在主程序目录执行 npm run deploy:worker，自动生成路由表。");
 console.log("无需新增数据库、R2 绑定或独立管理员账号。");
