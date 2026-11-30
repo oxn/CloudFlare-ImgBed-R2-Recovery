@@ -1,9 +1,13 @@
 {
   "name": "cloudflare-imgbed-r2-recovery",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": false,
   "type": "module",
   "scripts": {
-    "check": "node --check install.mjs && node --check extensions/r2-recovery/index.js && node --check functions/r2re/index.js && node --check \"functions/r2re/[[path]].js\""
+    "check": "node --check src/index.js && node --check functions/[[path]].js",
+    "test": "node --test",
+    "verify": "npm run check && npm test",
+    "dev": "npx wrangler@latest dev",
+    "deploy": "npx wrangler@latest deploy"
   }
 }
