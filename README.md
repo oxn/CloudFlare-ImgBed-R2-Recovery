@@ -88,7 +88,7 @@ https://你的 ImgBed 主程序域名/r2re/
 | D1 Database | `img_d1` | D1 模式下查询和恢复文件记录 |
 | KV Namespace | `img_url` | KV 模式下查询和恢复文件记录 |
 
-扩展自动检测数据库类型。只绑定 D1 时使用 D1，只绑定 KV 时使用 KV；若同时绑定两种数据库，会提示冲突，不会猜测或写错数据库。
+扩展直接调用 ImgBed 原版的 `createDatabaseAdapter()`，数据库选择规则与主程序完全一致：存在 `img_url` 时优先使用 KV；没有 KV 时才使用 `img_d1`。因此即使两个绑定都存在，也会跟随主程序实际使用的 KV，不会自行选择另一套数据库。
 
 认证直接调用 ImgBed 的 `authenticate()`，要求原版管理员身份和 `manage` 权限。Session、数据库适配器和文件记录格式均复用主程序，不创建第二套认证系统。
 
