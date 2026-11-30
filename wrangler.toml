@@ -1,0 +1,25 @@
+name = "cloudflare-imgbed-r2-recovery"
+main = "src/index.js"
+compatibility_date = "2026-11-30"
+workers_dev = true
+
+# Bind the SAME resources used by the ImgBed instance.
+# Configure either img_d1 OR img_url, never both.
+[[r2_buckets]]
+binding = "img_r2"
+bucket_name = "REPLACE_WITH_YOUR_EXISTING_R2_BUCKET"
+
+# D1 mode: uncomment and fill in the existing ImgBed database.
+# [[d1_databases]]
+# binding = "img_d1"
+# database_name = "REPLACE_WITH_EXISTING_IMGbed_D1"
+# database_id = "REPLACE_WITH_DATABASE_ID"
+
+# KV mode: uncomment and fill in the existing ImgBed KV namespace.
+# [[kv_namespaces]]
+# binding = "img_url"
+# id = "REPLACE_WITH_EXISTING_IMGbed_KV_NAMESPACE_ID"
+
+# Set these as encrypted Worker Secrets, not as plaintext vars:
+# npx wrangler secret put ADMIN_PASSWORD
+# npx wrangler secret put SESSION_SECRET
