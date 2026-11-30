@@ -250,7 +250,7 @@ async function restoreKeys(env, database, keys) {
   };
 }
 
-const LOGIN_PAGE = String.raw\`<!doctype html>
+const LOGIN_PAGE = String.raw`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>R2 Recovery 登录</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f3f5f9;color:#202633;font:16px system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -260,9 +260,9 @@ h1{font-size:23px;margin:0 0 8px}p{color:#647084;line-height:1.6}input,button{wi
 <form id="login"><input id="password" type="password" autocomplete="current-password" placeholder="管理员密码" required><button>登录</button></form><p id="status"></p></main>
 <script>
 document.getElementById("login").addEventListener("submit",async e=>{e.preventDefault();const status=document.getElementById("status");status.textContent="正在验证……";try{const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:document.getElementById("password").value})});const d=await r.json();if(!r.ok)throw new Error(d.error||"登录失败");location.reload()}catch(err){status.textContent=err.message}});
-</script></body></html>\`;
+</script></body></html>`;
 
-const APP_PAGE = String.raw\`<!doctype html>
+const APP_PAGE = String.raw`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>R2 文件记录恢复</title>
 <style>
 :root{color-scheme:light dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}body{max-width:1100px;margin:32px auto;padding:0 18px;line-height:1.6}
@@ -288,7 +288,7 @@ async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET"
 el("logout").addEventListener("click",async()=>{await api("/api/logout",{});location.reload()});
 el("scan").addEventListener("click",async()=>{if(state.busy)return;state.busy=true;state.missing=[];state.scanned=0;state.present=0;render();el("scan").disabled=true;status("正在扫描 R2，请不要关闭页面……");try{let cursor=null,page=0;do{const p=new URLSearchParams({limit:"500"});const prefix=el("prefix").value.trim();if(prefix)p.set("prefix",prefix);if(cursor)p.set("cursor",cursor);const d=await api("/api/scan?"+p);page++;state.databaseType=d.databaseType||state.databaseType;state.scanned+=d.scanned;for(const o of d.objects){if(o.exists)state.present++;else state.missing.push(o)}cursor=d.cursor||null;render();status("已完成 "+page+" 页，扫描 "+state.scanned+" 个对象，发现 "+state.missing.length+" 条缺失记录……")}while(cursor);status("扫描完成。数据库："+state.databaseType+"；扫描 "+state.scanned+" 个对象；已有 "+state.present+" 条；待恢复 "+state.missing.length+" 条。")}catch(e){status("扫描失败："+e.message)}finally{state.busy=false;el("scan").disabled=false;render()}});
 el("restore").addEventListener("click",async()=>{if(state.busy||!state.missing.length)return;const keys=state.missing.map(o=>o.key);if(!confirm("将为 "+keys.length+" 个 R2 对象补录数据库记录。已有记录不会覆盖，是否继续？"))return;state.busy=true;render();el("scan").disabled=true;let inserted=0,already=0,missing=0;try{for(let i=0;i<keys.length;i+=100){const d=await api("/api/restore",{keys:keys.slice(i,i+100)});inserted+=d.inserted;already+=d.alreadyPresent;missing+=d.missingInR2;status("恢复进度 "+Math.min(i+100,keys.length)+" / "+keys.length+"；新增 "+inserted+" 条……")}state.missing=[];state.present+=inserted+already;render();status("恢复完成：新增 "+inserted+" 条；执行时已存在 "+already+" 条；R2 对象已不存在 "+missing+" 个。请回到 ImgBed 后台手动重新索引。")}catch(e){status("恢复中断："+e.message+"。请重新扫描后再次恢复；已写入记录不会被覆盖。")}finally{state.busy=false;el("scan").disabled=false;render()}});
-</script></body></html>\`;
+</script></body></html>`;
 
 export default {
   async fetch(request, env) {
