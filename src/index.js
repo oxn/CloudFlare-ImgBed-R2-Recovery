@@ -56,7 +56,7 @@ async function hasSession(request, env) {
   const secret = env.SESSION_SECRET;
   if (!secret || secret.length < 32) return false;
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(new RegExp("(?:^|;\\\\s*)" + SESSION_COOKIE + "=([^;]+)"));
+  const match = cookie.match(new RegExp("(?:^|;\\s*)" + SESSION_COOKIE + "=([^;]+)"));
   if (!match) return false;
   const parts = match[1].split(".");
   if (parts.length !== 2) return false;
@@ -82,7 +82,7 @@ function checkOrigin(request) {
 
 function isRecoverableKey(key) {
   return typeof key === "string" && key.length > 0
-    && !key.startsWith("manage@") && !key.startsWith("chunk_") && !key.includes("\\0");
+    && !key.startsWith("manage@") && !key.startsWith("chunk_") && !key.includes("\0");
 }
 
 function resolveDatabase(env) {
@@ -293,7 +293,7 @@ el("restore").addEventListener("click",async()=>{if(state.busy||!state.missing.l
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const path = url.pathname.replace(/\\/$/, "") || "/";
+    const path = url.pathname.replace(/\/$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { Allow: "GET, POST, OPTIONS" } });
 
     if (path === "/api/login" && request.method === "POST") {
