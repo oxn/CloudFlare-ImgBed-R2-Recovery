@@ -27,13 +27,12 @@ function isRecoverableKey(key) {
 }
 
 function resolveDatabase(env) {
-  const hasD1 = Boolean(env.img_d1 && typeof env.img_d1.prepare === 'function');
+  // 与 ImgBed 原版 createDatabaseAdapter() 保持一致：
+  // 原版优先使用 img_url（KV），只有未绑定 KV 时才使用 img_d1（D1）。
   const hasKV = Boolean(env.img_url && typeof env.img_url.get === 'function' && typeof env.img_url.put === 'function');
+  const hasD1 = Boolean(env.img_d1 && typeof env.img_d1.prepare === 'function');
 
-  if (hasD1 && hasKV) {
-    return { ok: false, error: '同时检测到 img_d1 和 img_url。请只保留原版当前使用的一个数据库绑定，避免恢复到错误的数据库。' };
-  }
-  if (!hasD1 && !hasKV) {
+  if (!hasKV && !hasD1) {
     return { ok: false, error: '未检测到数据库绑定：请绑定原版 D1（img_d1）或 KV（img_url）。' };
   }
 
@@ -42,7 +41,7 @@ function resolveDatabase(env) {
     if (!adapter || typeof adapter.getFile !== 'function' || typeof adapter.putFile !== 'function') {
       return { ok: false, error: '无法创建原版数据库适配器，请检查数据库绑定。' };
     }
-    return { ok: true, type: hasD1 ? 'D1' : 'KV', adapter };
+    return { ok: true, type: hasKV ? 'KV' : 'D1', adapter };
   } catch (error) {
     return { ok: false, error: error.message || '数据库初始化失败。' };
   }
