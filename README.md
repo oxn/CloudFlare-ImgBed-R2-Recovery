@@ -1,147 +1,132 @@
-# CloudFlare ImgBed R2 Recovery
+# CloudFlare ImgBed - R2 Recovery
 
-独立运行的 Cloudflare Worker，用于扫描 ImgBed 正在使用的 R2 Bucket，并将 D1 / KV 中缺失的文件记录补录回来。
+这是 **ImgBed 主程序扩展包**，不是第二个 Worker，也不是独立运行的应用。
 
-**本项目不属于 ImgBed 主程序，不需要把代码复制回 ImgBed 仓库。** 它通过 Cloudflare 资源绑定直接访问现有 R2 与现有数据库。它不会下载、修改或删除 R2 文件。
+安装到 CloudFlare-ImgBed 主程序后，直接通过主程序域名访问：
 
-## 当前实现
+```text
+https://你的 ImgBed 主程序域名/r2re/
+```
 
-- 独立 Worker 入口，不导入 ImgBed 源码。
-- 自动识别 `img_d1`（D1）或 `img_url`（KV）；两者同时绑定时拒绝运行。
-- R2 分页扫描，支持 Key 前缀过滤。
-- 恢复前重新检查 R2 对象及数据库记录。
-- D1 使用 `INSERT OR IGNORE`，避免覆盖已有记录。
-- KV 写入 ImgBed 兼容的空 value + metadata 格式。
-- 独立管理员密码、HMAC 签名会话 Cookie、SameSite=Strict 和 POST Origin 校验。
-- 恢复记录包含 `Recovery.MetadataIncomplete: true` 标记。
+不需要创建第二个 Worker，不需要单独配置 R2 / D1 / KV，不需要第二次登录。
 
-## 重要：先备份
+## 安装
 
-恢复前请先备份 D1 或 KV。R2 对象无法还原原数据库中的上传 IP、地理位置、标签、审核状态、图片尺寸、原始渠道和历史有效期。恢复生成的元数据不完整，并使用渠道名 `R2_env (recovered)` 标记。
-
-如果原站曾使用文件有效期功能，R2 中可能仍有已经过期但未清理的对象。请先确认待恢复对象范围，不要把这些对象恢复为永久可用记录。
-
-## 绑定要求
-
-| 类型 | Worker Binding | 说明 |
-| --- | --- | --- |
-| R2 Bucket | `img_r2` | 绑定 ImgBed 正在使用的同一个 Bucket |
-| D1 Database | `img_d1` | D1 模式使用，与 KV 二选一 |
-| KV Namespace | `img_url` | KV 模式使用，与 D1 二选一 |
-
-**不要创建空白 D1 / KV 来代替原数据库。** 必须绑定 ImgBed 当前实际使用的资源。D1 与 KV 同时绑定会被程序拒绝，避免写错数据库。
-
-## 安装和配置
-
-要求 Node.js 20+。
+先下载或克隆本仓库：
 
 ```bash
 git clone https://github.com/oxn/CloudFlare-ImgBed-R2-Recovery.git
+```
+
+进入扩展目录，执行安装命令，参数是 ImgBed 主程序的本地根目录：
+
+```bash
 cd CloudFlare-ImgBed-R2-Recovery
-npm install
+node install.mjs /path/to/CloudFlare-ImgBed
 ```
 
-编辑 `wrangler.toml`：
+Windows 示例：
 
-1. 填写现有 R2 Bucket 名称。
-2. 选择 D1 或 KV 模式，只启用其中一种绑定。
-3. 将绑定名称保持为 `img_r2`、`img_d1` 或 `img_url`。
+```powershell
+node install.mjs "D:\\Projects\\CloudFlare-ImgBed"
+```
 
-设置独立管理员密码和会话签名密钥。不要把它们写进 `wrangler.toml`、源码或 Git：
+安装器会将以下三个文件放进主程序对应目录：
+
+```text
+CloudFlare-ImgBed/
+├── extensions/
+│   └── r2-recovery/
+│       └── index.js
+└── functions/
+    └── r2re/
+        ├── index.js
+        └── [[path]].js
+```
+
+默认不会覆盖已有文件。如果是更新已安装的扩展，明确确认后使用：
 
 ```bash
-npx wrangler secret put ADMIN_PASSWORD
-npx wrangler secret put SESSION_SECRET
+node install.mjs /path/to/CloudFlare-ImgBed --force
 ```
 
-- `ADMIN_PASSWORD`：至少 16 个字符的独立管理员密码。
-- `SESSION_SECRET`：至少 32 个字符的随机字符串，用于签名登录会话。
+## 部署
 
-不要直接复用 ImgBed 后台密码。建议将此 Worker 放在独立子域名，并额外使用 Cloudflare Access 限制访问人员。
+### Cloudflare Pages
 
-## Cloudflare Pages 部署
+把安装后的主程序按原来的方式构建、部署即可。Pages 会自动识别 `functions/r2re/` 路由。
 
-仓库同时提供 Pages catch-all 适配器 `functions/[[path]].js`。Pages 与 Worker 共用同一份 `src/index.js`，不会维护两套恢复逻辑。
+### Cloudflare Workers
 
-1. 在 Cloudflare Pages 中连接此 GitHub 仓库，Root directory 设为 `.`。
-2. Build command 留空，Build output directory 填写 `public`。
-3. 在 Pages 项目设置中添加与 Worker 相同的绑定：R2 `img_r2`，以及 D1 `img_d1` 或 KV `img_url`（二选一）。
-4. 在 Production 和 Preview 环境分别设置 Secret：`ADMIN_PASSWORD` 和 `SESSION_SECRET`。
-5. 部署完成后访问 Pages 域名根路径。
-
-`functions/[[path]].js` 会把所有请求交给独立应用处理。若看到 `public/index.html` 的占位页面，说明 Pages Functions 没有成功部署或 catch-all 路由未生效。
-
-## 本地检查和 Worker 部署
+在 ImgBed 主程序根目录执行原有部署命令：
 
 ```bash
-npm run check
-npm run dev
+npm run deploy:worker
 ```
 
-本地开发时可使用 Wrangler 本地 Secret（不要提交 `.dev.vars`）：
+主程序的 `deploy/worker/generate-routes.js` 会自动扫描 `functions/` 目录并生成 `/r2re` 路由，不需要手工修改 Worker 路由表。
 
-```dotenv
-ADMIN_PASSWORD=请替换为至少16位的独立密码
-SESSION_SECRET=请替换为至少32位的随机密钥
-```
-
-确认绑定与登录配置正确后，再自行执行：
-
-```bash
-npm run deploy
-```
-
-本仓库不会替你创建 Cloudflare 资源，也不会自动连接或部署 Cloudflare。GitHub 提交本身不会触发部署；只有你自行配置部署集成或运行部署命令才会部署。
+**本扩展不负责创建或部署第二个 Cloudflare 服务。** 仍然由 ImgBed 主程序原来的 Pages / Workers 部署流程完成部署。
 
 ## 使用
 
-部署后访问 Worker 地址，输入独立管理员密码：
+部署完成后，打开：
 
-1. 可选填写 Key 前缀。
-2. 点击「扫描 R2」。
-3. 检查扫描数量和缺失记录。
-4. 确认备份和恢复范围后点击「恢复缺失记录」。
-5. 回到 ImgBed 原版后台，手动执行「重新索引」。
+```text
+https://你的 ImgBed 主程序域名/r2re/
+```
 
-## 数据兼容说明
+直接复用 ImgBed 原有管理员登录状态。没有独立登录页面、独立密码或独立 Session。
 
-### D1
+## 自动使用主程序资源
 
-程序按 ImgBed 的 `files` 表字段写入记录，使用 `INSERT OR IGNORE`。不会更新或覆盖同 ID 的已有行。D1 模式必须绑定原 ImgBed D1 数据库，并保留原版数据库结构。
+扩展运行在 ImgBed 自己的请求环境中，直接读取主程序已有绑定：
 
-### KV
+| 主程序资源 | 绑定名称 | 用途 |
+| --- | --- | --- |
+| R2 Bucket | `img_r2` | 扫描对象并确认对象仍存在 |
+| D1 Database | `img_d1` | D1 模式下查询和恢复文件记录 |
+| KV Namespace | `img_url` | KV 模式下查询和恢复文件记录 |
 
-程序通过 KV `getWithMetadata` 检查记录，并使用 `put(key, "", { metadata })` 写入 ImgBed 使用的 value + metadata 形式。恢复元数据不包含 `ExpiresAt`，因此不会创建 ImgBed 有效期清理所使用的 `manage@expiry@` 标记。
+扩展自动检测数据库类型。只绑定 D1 时使用 D1，只绑定 KV 时使用 KV；若同时绑定两种数据库，会提示冲突，不会猜测或写错数据库。
 
-KV 不支持与 D1 `INSERT OR IGNORE` 等价的原子「仅当 Key 不存在时写入」。程序会先检查再写入，但并发上传同一个 Key 仍可能发生竞争。KV 模式请在低峰期恢复，并避免同时上传相同 Key。
+认证直接调用 ImgBed 的 `authenticate()`，要求原版管理员身份和 `manage` 权限。Session、数据库适配器和文件记录格式均复用主程序，不创建第二套认证系统。
+
+## 恢复行为
+
+- 分页扫描 R2，支持 Key 前缀过滤。
+- 对比 R2 对象 Key 与数据库文件记录。
+- 恢复前重新检查 R2 对象是否存在。
+- 恢复前重新检查数据库，避免重复补录。
+- D1 使用 `INSERT OR IGNORE`，不会覆盖已有记录。
+- KV 使用 ImgBed 原版数据库适配器写入，保持原版 KV 记录格式和有效期标记处理。
+- 不下载、修改或删除 R2 对象。
+- 恢复记录会标记 `Recovery.MetadataIncomplete: true`。
 
 ### 元数据限制
 
-可以从 R2 重建对象 Key、大小、上传时间和 Content-Type；文件名、目录由 Key 推断，缺失 Content-Type 时根据扩展名推断。原始 IP、地理位置、标签、审核状态、图片尺寸、渠道细节和历史有效期无法从普通 R2 对象完整还原。
+R2 不能还原原数据库中的上传 IP、地理位置、标签、审核状态、图片尺寸、原始渠道和历史有效期。恢复记录会使用 `R2_env (recovered)` 作为明确的恢复渠道标记。
 
-## 安全说明
+如果原站启用了文件有效期功能，恢复前请确认 R2 对象中不包含已经过期但尚未清理的文件。恢复前应先备份 D1 / KV。KV 本身不提供原子性的「仅当 Key 不存在时写入」，建议在低峰期恢复，避免同 Key 并发上传。
 
-- 登录密码通过 Cloudflare Worker Secret 配置，不存入代码或数据库。
-- 登录后使用 HMAC-SHA256 签名的 HttpOnly、SameSite=Strict Cookie；会话有效期 12 小时。
-- 恢复 API 在服务端验证会话。
-- POST 请求校验 Origin。
-- 不开放匿名扫描或恢复接口。
-- 生产环境建议再加 Cloudflare Access，并使用独立子域名。
-- 不要公开分享 Worker 管理地址或 Secret。
+恢复完成后，返回 ImgBed 原版后台手动执行「重新索引」。
 
-## 项目结构
+## 开发检查
 
-```text
-src/
-  index.js       # 独立 Worker、认证、R2 扫描、D1/KV 恢复和页面
-wrangler.toml    # Worker 入口与现有资源绑定模板
-package.json
+在本仓库执行：
+
+```bash
+npm run check
 ```
 
-## 来源与边界
+该检查仅验证扩展核心和 Pages 路由文件的 JavaScript 语法，不会连接 Cloudflare，也不会部署。
 
-本项目依据 `oxn/CloudFlare-ImgBed` 的 M 分支 `extensions/r2-recovery` 行为及 ImgBed 数据记录格式进行独立封装。新仓库不导入原仓库运行时模块，不修改原仓库文件，也不要求将本项目合并回 ImgBed。
+## 设计边界
 
-上游项目：https://github.com/oxn/CloudFlare-ImgBed
+- 本仓库独立维护和发布扩展代码。
+- 运行时依赖由 ImgBed 主程序提供。
+- 不修改 ImgBed 原版认证、数据库适配或上传业务代码。
+- 不创建独立 Worker、独立数据库、独立 R2 绑定或独立登录。
+- 安装后通过主程序原有部署流程加载扩展。
 
-当前以 Cloudflare Workers 为独立部署目标。尚未声明完成真实 Cloudflare 生产环境验证；部署前请在测试资源上验证 D1 / KV 绑定、数据库表结构和恢复结果。
+上游主程序：https://github.com/oxn/CloudFlare-ImgBed
