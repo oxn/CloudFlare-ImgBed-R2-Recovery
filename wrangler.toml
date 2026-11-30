@@ -1,0 +1,22 @@
+name = "imgbed-r2-recovery"
+main = "src/index.js"
+compatibility_date = "2026-11-30"
+workers_dev = true
+
+# 将下面的占位值替换成 ImgBed 当前正在使用的资源信息。
+# 不要新建 Bucket / D1 / KV；这里应绑定现有资源。
+[[r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "REPLACE_WITH_EXISTING_IMGBED_R2_BUCKET"
+
+# 只使用 D1 时保留此段；database_id 从 Cloudflare D1 数据库详情中获取。
+[[d1_databases]]
+binding = "IMG_BED_D1"
+database_name = "REPLACE_WITH_EXISTING_IMGBED_D1"
+database_id = "REPLACE_WITH_EXISTING_D1_DATABASE_ID"
+
+# 只使用 KV 时保留此段；namespace id 从 Cloudflare KV 命名空间详情中获取。
+# 如果 ImgBed 同时绑定 KV 和 D1，建议两段都配置，程序会像 ImgBed 一样优先使用 KV。
+[[kv_namespaces]]
+binding = "IMG_BED_KV"
+id = "REPLACE_WITH_EXISTING_IMGBED_KV_NAMESPACE_ID"
