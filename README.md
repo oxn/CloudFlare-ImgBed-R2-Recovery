@@ -4,7 +4,7 @@
 
 本项目用于扫描 Cloudflare R2 Bucket，并将 R2 中仍然存在、但 ImgBed 数据库中缺失的文件记录补回数据库。
 
-- 上游图床项目：[CloudFlare-ImgBed](https://github.com/oxn/CloudFlare-ImgBed)
+- 上游图床项目：[CloudFlare-ImgBed](https://github.com/MarSeventh/CloudFlare-ImgBed)
 - 本工具公开仓库：[CloudFlare-ImgBed-R2-Recovery](https://github.com/oxn/CloudFlare-ImgBed-R2-Recovery)
 
 ## 与 ImgBed 的关系
@@ -143,4 +143,4 @@ R2 对象不能完整还原原数据库中的历史信息，例如：
 
 ## License
 
-MIT。上游项目：[CloudFlare-ImgBed](https://github.com/oxn/CloudFlare-ImgBed)。
+MIT。上游项目：[CloudFlare-ImgBed](https://github.com/MarSeventh/CloudFlare-ImgBed)。
