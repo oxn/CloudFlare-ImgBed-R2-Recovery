@@ -59,7 +59,19 @@ npx wrangler secret put SESSION_SECRET
 
 不要直接复用 ImgBed 后台密码。建议将此 Worker 放在独立子域名，并额外使用 Cloudflare Access 限制访问人员。
 
-## 本地检查和部署
+## Cloudflare Pages 部署
+
+仓库同时提供 Pages catch-all 适配器 `functions/[[path]].js`。Pages 与 Worker 共用同一份 `src/index.js`，不会维护两套恢复逻辑。
+
+1. 在 Cloudflare Pages 中连接此 GitHub 仓库，Root directory 设为 `.`。
+2. Build command 留空，Build output directory 填写 `public`。
+3. 在 Pages 项目设置中添加与 Worker 相同的绑定：R2 `img_r2`，以及 D1 `img_d1` 或 KV `img_url`（二选一）。
+4. 在 Production 和 Preview 环境分别设置 Secret：`ADMIN_PASSWORD` 和 `SESSION_SECRET`。
+5. 部署完成后访问 Pages 域名根路径。
+
+`functions/[[path]].js` 会把所有请求交给独立应用处理。若看到 `public/index.html` 的占位页面，说明 Pages Functions 没有成功部署或 catch-all 路由未生效。
+
+## 本地检查和 Worker 部署
 
 ```bash
 npm run check
