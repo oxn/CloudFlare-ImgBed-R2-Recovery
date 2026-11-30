@@ -4,11 +4,6 @@
   "private": false,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "check": "node --check src/index.js && node --check \"functions/[[path]].js\""
-  },
-  "devDependencies": {
-    "wrangler": "^4.24.0"
+    "check": "node --check extensions/r2-recovery/index.js && node --check functions/r2re/index.js && node --check 'functions/r2re/[[path]].js'"
   }
 }
