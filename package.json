@@ -4,6 +4,6 @@
   "private": false,
   "type": "module",
   "scripts": {
-    "check": "node --check extensions/r2-recovery/index.js && node --check functions/r2re/index.js && node --check 'functions/r2re/[[path]].js'"
+    "check": "node --check extensions/r2-recovery/index.js && node --check functions/r2re/index.js && node --check \"functions/r2re/[[path]].js\""
   }
 }
